@@ -79,9 +79,13 @@ export async function waitFor<T>(probe: () => Promise<T | undefined> | T | undef
 
 /** Resolves when the job reaches a final state in the main queue. */
 export async function settled(harness: Harness, jobId: string) {
+  // Generous timeout: BullMQ can occasionally take a few seconds to promote a delayed retry.
   return waitFor(async () => {
+    // Read the state first and the job after it: a job read before the state could be a stale
+    // snapshot of the active job (no return value yet) paired with a newer "completed" state.
+    const state = await harness.queues.integration.getJobState(jobId);
+    if (state !== 'completed' && state !== 'failed') return undefined;
     const job = await harness.queues.integration.getJob(jobId);
-    const state = await job?.getState();
-    return state === 'completed' || state === 'failed' ? { job: job!, state } : undefined;
-  });
+    return job ? { job, state } : undefined;
+  }, { timeoutMs: 18_000 });
 }
