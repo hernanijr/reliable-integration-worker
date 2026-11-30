@@ -1,0 +1,30 @@
+{
+  "name": "reliable-integration-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A reference worker for reliable asynchronous integrations: idempotency, retries with backoff, a dead letter queue, and correlation IDs, built with BullMQ and Redis.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "api": "node src/bin/api.ts",
+    "worker": "node src/bin/worker.ts",
+    "fake-target": "node src/bin/fake-target.ts",
+    "dlq": "node src/bin/dlq.ts"
+  },
+  "dependencies": {
+    "bullmq": "^6.7.10",
+    "ioredis": "^6.1.0",
+    "pino": "^10.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.23.0"
+}
