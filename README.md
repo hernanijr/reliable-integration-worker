@@ -97,6 +97,9 @@ The integration tests run against a real Redis and the fake target, one isolated
 - **The DLQ write happens in the `failed` listener.** If Redis is unavailable at that moment, the letter is not written. The job still stays in the main queue's failed set (`removeOnFail: false`), which is the backstop. A stricter design would write the letter inside the processor before rethrowing.
 - **The local idempotency record has a TTL** (7 days in [`src/bin/worker.ts`](src/bin/worker.ts)). An event replayed after that relies on the target honoring the `Idempotency-Key`.
 - **Check-then-act on the idempotency store is not atomic.** Two workers can deliver the same event concurrently if it exists as two jobs at the same moment. The target-side key covers that window; a lock (`SET NX` with expiry) would narrow it further.
+- **Republishing an event that already failed does nothing.** The event id is the `jobId`, and failed jobs are kept, so the API answers `202` but no new job is created. A corrected payload sent with the same id is dropped too. Today the way back is `pnpm dlq replay`, which reuses the original payload.
+- **The API does not fail fast when Redis is down.** `POST /events` hangs instead of returning `503`, and the job may still be created after Redis comes back, when the client has already given up.
+- **No protection against a dual write.** The API only writes to the queue. A producer that also saves to its own database can commit one and lose the other; a transactional outbox closes that gap and is out of scope here.
 - **Not included:** metrics, tracing export, authentication on the API, or a UI for the DLQ. The goal is a readable reference, not a product.
 
 ## License
